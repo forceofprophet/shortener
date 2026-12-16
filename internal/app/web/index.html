@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сокращение ссылок</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      color: #17233b;
+      background: #f5f7fb;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    main { max-width: 860px; padding: 68px 24px 80px; margin: 0 auto; }
+    .eyebrow { font-size: 13px; font-weight: 700; color: #4a68af; letter-spacing: .09em; text-transform: uppercase; }
+    h1 { margin: 12px 0 12px; font-size: clamp(32px, 5vw, 46px); letter-spacing: -.04em; line-height: 1.14; }
+    .lead { max-width: 570px; color: #66738b; font-size: 16px; line-height: 1.65; margin: 0 0 32px; }
+    section { border: 1px solid #e4e9f2; border-radius: 20px; background: #fff; padding: 28px; box-shadow: 0 12px 34px rgba(20, 42, 84, .04); }
+    section + section { margin-top: 20px; }
+    label { display: block; font-size: 14px; font-weight: 650; margin-bottom: 12px; }
+    .form-row { display: flex; gap: 10px; }
+    input { flex: 1; min-width: 0; border: 1px solid #d5dce9; border-radius: 11px; padding: 14px 15px; font: inherit; outline: none; transition: border-color .2s, box-shadow .2s; }
+    input:focus { border-color: #476cdd; box-shadow: 0 0 0 3px #476cdd20; }
+    button { border: none; border-radius: 11px; background: #315ed8; color: white; font: inherit; font-weight: 650; padding: 13px 22px; cursor: pointer; transition: background .2s; }
+    button:hover { background: #2549ae; }
+    button:disabled { opacity: .65; cursor: wait; }
+    .subtle { color: #78849b; font-size: 13px; line-height: 1.55; margin: 13px 0 0; }
+    .message { margin: 16px 0 0; font-size: 14px; min-height: 20px; color: #315ed8; }
+    .message.error { color: #b32636; }
+    .result { border: 1px solid #b9d1ff; border-radius: 13px; background: #f3f7ff; padding: 18px; margin-top: 22px; }
+    .result .title { color: #546683; font-size: 13px; margin-bottom: 10px; }
+    .result-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+    .result a, .link-item a { color: #2453bc; overflow-wrap: anywhere; text-decoration: none; font-weight: 600; }
+    .result a:hover, .link-item a:hover { text-decoration: underline; }
+    button.secondary { background: white; border: 1px solid #ced9ef; color: #315ed8; white-space: nowrap; padding: 10px 15px; }
+    button.secondary:hover { background: #e7efff; }
+    .section-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    h2 { font-size: 20px; letter-spacing: -.02em; margin: 0; }
+    .refresh { border: 0; background: transparent; padding: 5px 0; color: #315ed8; font-weight: 600; }
+    .refresh:hover { background: transparent; color: #1d3b86; text-decoration: underline; }
+    ul { list-style: none; padding: 0; margin: 14px 0 0; }
+    .link-item { display: grid; gap: 6px; padding: 15px 0; border-bottom: 1px solid #edf0f5; }
+    .link-item:last-child { border-bottom: none; padding-bottom: 2px; }
+    .original { color: #7b879b; font-size: 13px; overflow-wrap: anywhere; }
+    .empty { color: #7b879b; line-height: 1.6; margin: 16px 0 0; }
+    footer { margin-top: 22px; color: #96a0b0; font-size: 12px; text-align: center; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      main { padding: 32px 16px 56px; }
+      section { padding: 20px; border-radius: 16px; }
+      .form-row, .result-row { flex-direction: column; align-items: stretch; }
+      button { width: 100%; }
+      .refresh { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Сервис сокращения ссылок на Go</div>
+    <h1>Короткие ссылки за пару секунд</h1>
+    <p class="lead">Вставьте длинный адрес, нажмите кнопку и получите короткую ссылку, которой удобно делиться.</p>
+
+    <section aria-labelledby="form-title">
+      <form id="shorten-form">
+        <label id="form-title" for="original-url">Ссылка, которую нужно сократить</label>
+        <div class="form-row">
+          <input id="original-url" name="url" type="url" placeholder="https://пример.рф/long/path" required autocomplete="url" spellcheck="false">
+          <button id="shorten-button" type="submit">Сократить</button>
+        </div>
+      </form>
+      <p class="subtle">Поддерживаются ссылки с http:// и https://.</p>
+      <p class="message" id="form-message" role="status" aria-live="polite"></p>
+      <div class="result" id="result" hidden>
+        <div class="title">Ваша короткая ссылка</div>
+        <div class="result-row">
+          <a id="short-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+          <button type="button" class="secondary" id="copy-button">Скопировать</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="history-title">
+      <div class="section-heading">
+        <h2 id="history-title">Мои ссылки</h2>
+        <button type="button" class="refresh" id="refresh-button">Обновить</button>
+      </div>
+      <p class="empty" id="history-status" role="status" aria-live="polite">Загружаем список…</p>
+      <ul id="history" aria-label="Ранее сокращённые ссылки"></ul>
+    </section>
+    <footer>Ссылки хранятся в памяти сервера и исчезнут после его перезапуска.</footer>
+  </main>
+  <script>
+    const form = document.getElementById('shorten-form');
+    const input = document.getElementById('original-url');
+    const shortenButton = document.getElementById('shorten-button');
+    const message = document.getElementById('form-message');
+    const result = document.getElementById('result');
+    const shortURL = document.getElementById('short-url');
+    const copyButton = document.getElementById('copy-button');
+    const historyList = document.getElementById('history');
+    const historyStatus = document.getElementById('history-status');
+
+    function setMessage(text, isError = false) {
+      message.textContent = text;
+      message.classList.toggle('error', isError);
+    }
+
+    async function updateHistory() {
+      historyStatus.textContent = 'Загружаем список…';
+      historyList.replaceChildren();
+      try {
+        const response = await fetch('/api/user/urls');
+        if (response.status === 204) {
+          historyStatus.textContent = 'Пока нет ссылок. Сократите первую выше.';
+          return;
+        }
+        if (!response.ok) {
+          historyStatus.textContent = response.status === 401
+            ? 'Не удалось прочитать cookie пользователя. Создайте новую ссылку, чтобы получить новую cookie.'
+            : 'Не удалось загрузить список ссылок.';
+          return;
+        }
+        const links = await response.json();
+        if (!Array.isArray(links) || links.length === 0) {
+          historyStatus.textContent = 'Пока нет ссылок.';
+          return;
+        }
+        historyStatus.hidden = true;
+        for (const link of links.slice().reverse()) {
+          const item = document.createElement('li');
+          item.className = 'link-item';
+          const anchor = document.createElement('a');
+          anchor.href = link.short_url;
+          anchor.textContent = link.short_url;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          const original = document.createElement('span');
+          original.className = 'original';
+          original.textContent = link.original_url;
+          item.append(anchor, original);
+          historyList.append(item);
+        }
+      } catch {
+        historyStatus.textContent = 'Нет связи с сервером. Проверьте, запущена ли программа.';
+      } finally {
+        if (historyList.children.length === 0) historyStatus.hidden = false;
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setMessage('');
+      result.hidden = true;
+      shortenButton.disabled = true;
+      shortenButton.textContent = 'Сокращаем…';
+      try {
+        const response = await fetch('/api/shorten', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: input.value.trim() })
+        });
+        if (!response.ok) {
+          setMessage(response.status === 400
+            ? 'Проверьте адрес: нужна полная ссылка, начинающаяся с http:// или https://.'
+            : 'Не удалось сократить ссылку. Попробуйте ещё раз.', true);
+          return;
+        }
+        const data = await response.json();
+        shortURL.href = data.result;
+        shortURL.textContent = data.result;
+        copyButton.textContent = 'Скопировать';
+        result.hidden = false;
+        await updateHistory();
+      } catch {
+        setMessage('Нет связи с сервером. Проверьте, запущена ли программа.', true);
+      } finally {
+        shortenButton.disabled = false;
+        shortenButton.textContent = 'Сократить';
+      }
+    });
+
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(shortURL.textContent);
+        copyButton.textContent = 'Скопировано!';
+      } catch {
+        setMessage('Не получилось скопировать автоматически. Выделите ссылку и скопируйте вручную.', true);
+      }
+    });
+
+    document.getElementById('refresh-button').addEventListener('click', updateHistory);
+    updateHistory();
+  </script>
+</body>
+</html>
